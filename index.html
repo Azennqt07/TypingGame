@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Game</title>
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+body{
+    background:#1e1f22;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    color:#d1d5db;
+    padding:40px 20px;
+}
+
+/* Title */
+h1{
+    font-size:22px;
+    font-weight:500;
+    margin-bottom:40px;
+    color:#9ca3af;
+    letter-spacing:1px;
+}
+
+/* Game container */
+.game-container{
+    max-width:1000px;
+    width:100%;
+}
+
+/* Sentence display */
+#sentence{
+    font-size:28px;
+    line-height:2;
+    color:#6b7280;
+    min-height:120px;
+    margin-bottom:40px;
+    letter-spacing:1px;
+}
+
+/* Highlight styles */
+.correct{
+    color:#e5e7eb;
+}
+
+.incorrect{
+    color:#ef4444;
+    background:rgba(239,68,68,0.1);
+}
+
+/* Input field (hidden like Monkeytype) */
+input[type="text"]{
+    opacity:0;
+    position:absolute;
+    pointer-events:none;
+}
+
+/* Stats bar */
+.stats{
+    display:flex;
+    justify-content:center;
+    gap:50px;
+    font-size:14px;
+    margin-bottom:40px;
+    color:#9ca3af;
+}
+
+.stats div span{
+    display:block;
+    font-size:22px;
+    margin-top:5px;
+    color:#facc15;
+}
+
+/* Buttons */
+button{
+    padding:8px 20px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:14px;
+    background:#2a2b2f;
+    color:#9ca3af;
+    transition:0.2s;
+}
+
+button:hover{
+    background:#3a3b40;
+    color:#fff;
+}
+
+.start-btn{ }
+.reset-btn{ }
+.clear-btn{ }
+
+/* Records section */
+#records{
+    margin-top:40px;
+    background:#2a2b2f;
+    padding:20px;
+    border-radius:10px;
+}
+
+#records h2{
+    font-size:16px;
+    margin-bottom:15px;
+    color:#facc15;
+}
+
+#records ul{
+    list-style:none;
+}
+
+#records li{
+    padding:8px 0;
+    border-bottom:1px solid #3a3b40;
+    font-size:14px;
+    color:#d1d5db;
+}
+
+/* Summary */
+#summary{
+    margin-top:30px;
+    padding:20px;
+    background:#2a2b2f;
+    border-radius:10px;
+}
+
+</style>
+</head>
+<body>
+
+    <script>
+document.body.addEventListener("click", () => {
+    inputField.focus();
+});
+</script>
+
+
+<h1>   </h1>
+<div class="game-container">
+    <div id="sentence"></div>
+    <input type="text" id="inputField" placeholder="Start typing..." autocomplete="off" disabled>
+    <div class="stats">
+        <div>Time: <span id="time">0</span>s</div>
+        <div>WPM: <span id="wpm">0</span></div>
+        <div>Accuracy: <span id="accuracy">100</span>%</div>
+        <div>Score: <span id="score">0</span></div>
+    </div>
+    <div>
+        <button class="start-btn" onclick="startGame()">Start</button>
+        <button class="reset-btn" onclick="resetGame()">Reset</button>
+        <button class="clear-btn" onclick="clearRecords()">Clear Records</button>
+    </div>
+
+    <div id="records">
+        <h2>Records</h2>
+        <ul id="recordsList"></ul>
+    </div>
+</div>
+
+<div id="summary"></div>
+
+<script>
+const sentences = [
+    "The quick brown fox jumps over the lazy dog",
+    "Typing games improve your speed and accuracy",
+    "Practice daily to become a master typist",
+    "JavaScript is a versatile programming language",
+    "Keep calm and code on every day",
+    "Good design enhances user experience"
+];
+
+let currentSentenceIndex = 0;
+let currentSentence = "";
+let startTime;
+let elapsedTime = 0;
+let correctChars = 0;
+let totalChars = 0;
+let score = 0;
+let timerInterval;
+
+const sentenceEl = document.getElementById("sentence");
+const inputField = document.getElementById("inputField");
+const timeEl = document.getElementById("time");
+const wpmEl = document.getElementById("wpm");
+const accuracyEl = document.getElementById("accuracy");
+const scoreEl = document.getElementById("score");
+const summaryEl = document.getElementById("summary");
+const recordsList = document.getElementById("recordsList");
+
+function startGame(){
+    resetGame();
+    inputField.disabled = false;
+    inputField.focus();
+    loadSentence();
+
+    startTime = Date.now(); // Start the timer
+    timerInterval = setInterval(updateTimer, 1000); // Update every second
+}
+
+function updateTimer() {
+    elapsedTime = Math.floor((Date.now() - startTime) / 1000); // Calculate elapsed time
+    timeEl.textContent = elapsedTime; // Update time on the UI
+    updateStats();
+}
+
+function resetGame(){
+    clearInterval(timerInterval); // Clear previous timer
+    inputField.value = "";
+    inputField.disabled = true;
+    currentSentenceIndex = 0;
+    elapsedTime = 0;
+    correctChars = 0;
+    totalChars = 0;
+    score = 0;
+    sentenceEl.innerHTML = "";
+    timeEl.textContent = "0";
+    wpmEl.textContent = "0";
+    accuracyEl.textContent = "100";
+    scoreEl.textContent = "0";
+    summaryEl.style.display = "none";
+    displayRecords();
+}
+
+function loadSentence(){
+    if(currentSentenceIndex >= sentences.length){
+        endGame();
+        return;
+    }
+    currentSentence = sentences[currentSentenceIndex];
+    sentenceEl.innerHTML = currentSentence;
+    inputField.value = "";
+}
+
+inputField.addEventListener("input", ()=> {
+    const typed = inputField.value;
+    totalChars += 1;
+    let correctThisChar = true;
+
+    let highlighted = "";
+    for(let i = 0; i < currentSentence.length; i++){
+        if(i < typed.length){
+            if(typed[i] === currentSentence[i]){
+                highlighted += `<span class="correct">${currentSentence[i]}</span>`;
+            } else {
+                highlighted += `<span class="incorrect">${currentSentence[i]}</span>`;
+                correctThisChar = false;
+            }
+        } else {
+            highlighted += currentSentence[i];
+        }
+    }
+    sentenceEl.innerHTML = highlighted;
+
+    if(correctThisChar && typed === currentSentence){
+        correctChars += typed.length;
+        score += typed.length;
+        currentSentenceIndex++;
+        loadSentence();
+    }
+
+    updateStats();
+});
+
+function updateStats(){
+    const wpm = Math.round((correctChars / 5) / (elapsedTime / 60) || 0);
+    const accuracy = Math.round((correctChars / totalChars) * 100 || 100);
+    wpmEl.textContent = wpm;
+    accuracyEl.textContent = accuracy;
+    scoreEl.textContent = score;
+}
+
+function endGame(){
+    clearInterval(timerInterval); // Stop the timer when the game ends
+    const wpm = parseInt(wpmEl.textContent);
+    const playerName = prompt("🎉 You finished! Enter your name for the records:", "Player");
+    if(playerName){
+        saveToRecords(playerName, elapsedTime, score, wpm);
+    }
+    showSummary();
+    displayRecords();
+}
+
+function showSummary(){
+    summaryEl.style.display = "block";
+    summaryEl.innerHTML = `
+        <h2>Game Summary</h2>
+        <p><strong>Total Time:</strong> ${elapsedTime}s</p>
+        <p><strong>Total Score:</strong> ${score}</p>
+        <p><strong>WPM:</strong> ${wpmEl.textContent}</p>
+        <p><strong>Accuracy:</strong> ${accuracyEl.textContent}%</p>
+        <p>You completed all the sentences!</p>
+    `;
+}
+
+function saveToRecords(name, time, score, wpm){
+    const records = JSON.parse(localStorage.getItem("typingRecords")) || [];
+    records.push({name, time: Math.floor(time), score, wpm});
+    records.sort((a, b) => b.wpm - a.wpm); // Sort by WPM descending
+    if(records.length > 10) records.length = 10; // Keep top 10
+    localStorage.setItem("typingRecords", JSON.stringify(records));
+}
+
+function displayRecords(){
+    const records = JSON.parse(localStorage.getItem("typingRecords")) || [];
+    recordsList.innerHTML = "";
+    if(records.length === 0){
+        recordsList.innerHTML = "<li>No records yet.</li>";
+        return;
+    }
+    records.forEach((entry, i) => {
+    recordsList.innerHTML += `<li>${i+1}. ${entry.name} - ${entry.score} pts - ${entry.wpm} WPM - ${entry.time}s</li>`;
+});
+
+}
+
+function clearRecords(){
+    localStorage.removeItem("typingRecords");
+    displayRecords();
+}
+</script>
+
+</body>
+</html>
